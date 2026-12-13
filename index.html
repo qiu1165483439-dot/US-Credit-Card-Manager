@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Cardleaf · 信用卡账本</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172d2b;--green:#096456;--muted:#607472;--line:#dce5e1;--soft:#eef5f1;--red:#ab382e}
+body{margin:0;background:#f5f7f5;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button,select,input{border:1px solid #cedbd6;border-radius:9px;background:white;padding:9px 14px;min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px;transition:background .15s}
+button:hover{background:var(--soft)}:focus-visible{outline:3px solid #29ad91;outline-offset:2px}
+.primary{background:var(--green);color:white;border-color:transparent}
+.primary:hover{background:#034a41}
+.plain{border-color:transparent;background:none;color:var(--green)}
+svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+.wrap{max-width:1180px;margin:auto;width:92%}
+header{background:white;border-bottom:1px solid var(--line)}
+.row,.between,.brand,nav{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+header .wrap{min-height:74px}
+.brand{font-size:23px;letter-spacing:-.9px;font-weight:700;gap:9px}
+.brand svg{height:36px;width:36px}
+nav{gap:7px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.1vw,36px);letter-spacing:-1px;line-height:1.4}
+h2{font-size:19px}small,.muted,footer{color:var(--muted);font-size:13px}
+.intro{margin:35px 0 23px}
+#today{font-weight:500;color:var(--muted);font-size:14px;margin-top:5px}
+.intro button{padding:11px 19px;font-size:15px}
+.panel,.stat{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 5px #10271903}
+.summary{display:grid;grid-template-columns:1.14fr 1fr 1fr;gap:17px;margin-bottom:28px}
+.stat{padding:23px 26px;position:relative;overflow:hidden;isolation:isolate}
+.stat h3{font-size:14px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:8px}
+.amount{font-size:clamp(23px,2.4vw,33px);display:block;font-weight:650;letter-spacing:-.7px;margin:11px 0 7px;line-height:1.3;overflow-wrap:anywhere}
+.stat:first-child{background:#094e45;color:#fff;border-color:#094e45}
+.stat:first-child h3,.stat:first-child small{color:#d6f5e9}
+.stat:first-child:before,.plastic:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 62% 126% at 118% 121%,transparent 0 9px,#83ecc040 10px 10.7px,transparent 11.5px 12px);mask-image:linear-gradient(100deg,transparent 30%,black 100%)}
+#ring{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;transform:rotate(-90deg)}
+#ring:after{content:"";width:47px;height:47px;background:white;border-radius:50%}
+.stat small{display:block;overflow-wrap:anywhere}
+#summaryUsage{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#summaryUsage>div:first-child{min-width:0}
+#count{display:inline-block;border-radius:7px;background:#e9f2ec;color:var(--green);padding:0 8px;font-size:14px;margin-left:6px}
+#filters{gap:6px;display:flex;background:#f0f4f2;border-radius:10px;padding:4px}
+#filters button{padding:5px 13px;background:transparent;color:#536967;border:0;font-size:13px;font-weight:500;border-radius:7px}
+#filters button[aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 4px #123b321f;font-weight:650}
+.toolbar{padding:19px 24px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1.35fr 1.05fr 1fr .78fr 138px;align-items:center;gap:16px;padding:20px 24px;border-top:1px solid #e7ede9}
+.labels{background:#f8faf8;font-size:13px;color:var(--muted);padding-block:11px}
+.grid>div,.grid strong{min-width:0;overflow-wrap:anywhere}
+.grid strong{font-size:16px;font-weight:600;display:block}
+.actions{display:flex;justify-content:end;gap:6px}
+.actions button{padding:8px 11px}
+.actions .pay{color:#075b4f;background:var(--soft);border-color:transparent}
+.actions .pay:hover{background:#d8ebe2}
+.plastic{position:relative;isolation:isolate;flex:none;border-radius:7px;width:57px;height:38px;background:linear-gradient(120deg,var(--color),#ffffff29),var(--color);box-shadow:inset 0 0 0 1px #0001,0 3px 5px #132c2812;overflow:hidden}
+.plastic:before{background:repeating-radial-gradient(ellipse 70% 190% at 110% 130%,transparent 0 4px,#ffffff50 4.5px 5px)}
+.plastic:after{content:"";position:absolute;top:26%;left:15%;width:21%;height:23%;background:linear-gradient(100deg,#e0ba74,#fff2c2);border-radius:2px}
+.bar{background:#e5efea;height:5px;width:85%;border-radius:4px;margin:7px 0 4px}
+.bar i{display:block;height:100%;border-radius:inherit;background:#43967b}
+.tag{display:inline-block;color:#336956;background:#eaf5ed;border-radius:7px;padding:3px 9px;font-size:13px}
+.soon{color:#9e5706;background:#fff2dd}.late{color:var(--red);background:#fcece8}
+footer{padding:19px 2px 45px;flex-wrap:wrap}footer .row{gap:6px}
+.empty{text-align:center;padding:38px 10px 44px;border-top:1px solid var(--line)}
+.empty p{margin:8px auto 20px;color:var(--muted);max-width:390px;text-wrap:balance}
+.empty .row{justify-content:center}
+.fan{display:flex;justify-content:center;margin:8px 0 26px}
+.fan .plastic{width:86px;height:56px;border-radius:9px;transform:rotate(-14deg);--color:#7babc5}
+.fan .plastic+ .plastic{--color:#d7954f;transform:rotate(14deg);margin-left:-27px}
+.fan .plastic:last-child{--color:#056559;transform:translate(-50%, -10px);position:absolute;margin:0;left:50%}
+.fan{position:relative}
+.notice{padding:12px 16px;background:#ffefd4;color:#774413;border-radius:11px;margin-top:18px;font-size:14px}
+.notice button{padding:5px 10px;white-space:nowrap}
+dialog{width:min(510px,94vw);padding:25px;border:0;border-radius:20px;color:var(--ink);box-shadow:0 20px 65px #172d2b2b}
+dialog::backdrop{background:#07272066;backdrop-filter:blur(3px)}
+dialog p{margin:12px 0 17px}
+form .fields{display:grid;grid-template-columns:1fr 1fr;gap:15px 14px}
+label{font-size:14px;display:block;font-weight:600;min-width:0}
+input,select{display:block;width:100%;font-size:16px;margin-top:5px;font-weight:400}
+.wide{grid-column:1/-1}
+.end{justify-content:flex-end;margin-top:21px}
+.danger{color:var(--red);margin-right:auto}
+.error{color:var(--red);font-size:14px;margin:9px 0}
+#toast{pointer-events:none;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#113a34;color:white;border-radius:12px;padding:10px 21px;max-width:90%;width:max-content}
+[hidden],.mobile{display:none!important}
+@media(max-width:940px){
+ .summary{gap:10px}.stat{padding:19px 16px}#ring{width:44px;height:44px}#ring:after{width:32px;height:32px}
+ .grid{padding:16px 13px;gap:10px;grid-template-columns:1.2fr 1fr 1fr .76fr 125px}
+ .grid small{font-size:12px}.plastic{width:45px;height:31px}
+}
+@media(max-width:760px){
+ .summary{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}.stat:first-child{grid-column:1/-1}.stat:first-child .amount{font-size:30px}
+ .stat{border-radius:13px;padding:15px}.stat small{font-size:12px}
+ .stat h3{font-size:13px}.stat .amount{margin:7px 0}#ring,.labels,.desktop{display:none!important}
+ .brand{font-size:20px}.brand svg{width:30px;height:30px}header .wrap{min-height:62px}
+ nav{gap:2px}nav button{padding:7px 8px;font-size:13px}
+ .intro{margin:22px 0 16px}.intro button{padding:10px 12px;font-size:14px}
+ .toolbar{padding:15px;gap:10px}#filters{gap:0}#filters button{padding:6px 8px}
+ .grid{grid-template-columns:1fr 1fr;gap:15px 12px;padding:18px}
+ .grid>div:first-child{grid-column:1/-1}.grid .plastic{width:53px;height:35px}
+ .mobile{display:block!important}.actions{align-self:end}
+ .bar{margin:5px 0}.empty{padding:33px 14px}.empty p{font-size:14px}
+ footer.between{display:block;font-size:12px}footer .row{margin-bottom:6px}
+ dialog{padding:19px}.fields label{font-size:13px}input,select{padding:8px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap between">
+ <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096456" stroke="none"/><path d="M9 25V14a4 4 0 014-4h13v5c0 7-4 11-11 11h-3m-3 1L22 15" stroke="#c3f5c4" stroke-width="2.3"/></svg>Cardleaf</div>
+ <nav><button class="plain" id="demo">查看示例</button><button id="backup"><span data-icon="box"></span><span>备份<span class="desktop">与恢复</span></span></button></nav>
+</div></header>
+<main class="wrap">
+ <div class="notice" id="warning" role="alert" hidden></div>
+ <div id="sample" class="notice between" hidden><span>示例模式 · 全部为虚构数据，修改不会保存。</span><button id="leave">退出示例</button></div>
+ <div class="intro between"><div><h1>我的信用卡</h1><div id="today"></div></div><button class="primary" id="add"><span data-icon="plus"></span>添加卡片</button></div>
+ <section class="summary" aria-label="账户汇总">
+  <div class="stat"><h3><span data-icon="calendar"></span>本期待还总额</h3><b class="amount" id="total"></b><small id="next"></small></div>
+  <div class="stat" id="summaryUsage"><div><h3><span data-icon="chart"></span>总额度使用率</h3><b class="amount" id="ratio"></b><small id="credit"></small></div><div id="ring"></div></div>
+  <div class="stat"><h3><span data-icon="gift"></span>累计返现</h3><b class="amount" id="reward"></b><small id="fees"></small></div>
+ </section>
+ <section class="panel">
+  <div class="toolbar between"><h2>卡片列表 <span id="count"></span></h2><div id="filters" hidden><button data-filter="all">全部</button><button data-filter="soon">7 天内到期</button><button data-filter="late">已逾期</button></div></div>
+  <div id="labels" hidden class="grid labels"><span>卡片名称</span><span>当前欠款 / 额度</span><span>本期待还</span><span>还款提醒</span><span style="text-align:right">操作</span></div>
+  <div id="cards"></div>
+ </section>
+ <footer class="between"><span class="row"><span data-icon="shield"></span>仅存于此浏览器 · 未加密，请定期备份</span><span>金额单位 USD · 手动记账，请以银行账单为准</span></footer>
+</main>
+<dialog id="editor" aria-labelledby="editTitle">
+<form id="entry" autocomplete="off">
+ <div class="between"><h2 id="editTitle"></h2><button type="button" class="plain" data-close aria-label="关闭">✕</button></div>
+ <p class="muted">仅使用卡片昵称。不要输入卡号、密码或安全码。金额单位为美元。</p>
+ <div class="fields">
+  <label class="wide">卡片昵称<input name="nickname" required maxlength="32" placeholder="例如，旅行卡" autofocus></label>
+  <label>信用额度<input name="limit" required inputmode="decimal" placeholder="5000"></label>
+  <label>当前欠款<input name="balance" required inputmode="decimal" placeholder="0.00"></label>
+  <label>本期账单剩余待还<input name="due" required inputmode="decimal" placeholder="0.00"></label>
+  <label>本期还款截止日<input name="date" type="date" min="1900-01-01" max="9999-12-31"></label>
+  <label>每年年费<input name="fee" required inputmode="decimal"></label>
+  <label>累计返现金额<input name="reward" required inputmode="decimal"></label>
+  <label class="wide">卡面颜色<select name="color"><option value="pine">松绿</option><option value="blue">海蓝</option><option value="gold">琥珀</option><option value="berry">莓紫</option><option value="slate">石墨</option></select></label>
+ </div>
+ <div class="error" role="alert"></div>
+ <div class="row end"><button type="button" id="remove" class="danger plain">删除</button><button type="button" data-close>取消</button><button class="primary">保存卡片</button></div>
+</form></dialog>
+<dialog id="payment" aria-labelledby="payTitle">
+<form id="payform" autocomplete="off">
+ <h2 id="payTitle">记录还款</h2><p id="payInfo"></p>
+ <label>已向银行偿还的金额（美元）<input inputmode="decimal" id="paid" required autofocus></label>
+ <p class="muted">仅更新本地记录，会同时扣减当前欠款和本期待还。此操作不会向银行转账。</p>
+ <div class="error" role="alert"></div>
+ <div class="row end"><button type="button" data-close>取消</button><button class="primary">确认记录</button></div>
+</form></dialog>
+<dialog id="data" aria-labelledby="backupTitle">
+ <h2 id="backupTitle">备份与恢复</h2>
+ <p>备份为未加密的 JSON 文件，包含所有卡片记录。请保存在私人目录，切勿上传到公开仓库。</p>
+ <p class="muted">更换浏览器、移动网页或清理浏览器数据前请先导出。恢复会替换现有记录，导入前会再次确认。</p>
+ <div class="error" role="alert"></div>
+ <input type="file" id="file" accept=".json,application/json" hidden>
+ <div class="row end"><button data-close>关闭</button><button id="restore">恢复备份</button><button class="primary" id="download">导出备份</button></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+  box: 'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',
+  plus: 'M5 12h14M12 5v14',
+  calendar: 'M3 6h18v15H3z M7 3v5m10-5v5M3 11h18',
+  chart: 'M10 3a9 9 0 1 0 11 11H10z M14 3v7h7a9 9 0 0 0-7-7z',
+  gift: 'M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C4 8 5 1 9 3q3 1 3 5c8 0 7-7 3-5q-3 1-3 5',
+  shield: 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M9 12l2 2 4-5',
+  edit: 'm4 16 12-12 4 4L8 20l-5 1z M14 6l4 4'
+};
+const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[key] + '"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
+const colors = {pine:'#116456',blue:'#365eaf',gold:'#b46d28',berry:'#865184',slate:'#37404f'};
+const key = 'cardleaf.us.v1';
+const amounts = ['limit','balance','due','fee','reward'];
+const currency = new Intl.NumberFormat('en-US',{style:'currency', currency:'USD'});
+const usd = cents => currency.format(cents/100);
+const pct = (value,limit) => limit ? (100*value/limit).toFixed(1)+'%' : '—';
+const field = name => $('entry').elements.namedItem(name);
+const encode = value => JSON.stringify({version:1,cards:value});
+let records = [], demo = null, filter = 'all', index = -1, timer, snapshot;
+const active = () => demo ?? records;
+
+// Only the calendar date is relevant. Compare whole days independently of DST.
+function day(offset=0) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()+offset)).toISOString().slice(0,10);
+}
+const remaining = date => (Date.parse(date)-Date.parse(day()))/86400000;
+function dateOK(value) {
+  return /^(19\d\d|[2-9]\d{3})-\d\d-\d\d$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
+}
+function cents(value) {
+  const s = value.trim();
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(s)) throw Error('金额请填非负数字，最多 8 位整数、2 位小数，不加逗号或美元符号。');
+  const [dollars, fraction=''] = s.split('.');
+  return Number(dollars)*100+Number(fraction.padEnd(2,'0'));
+}
+function validate(card) {
+  if (!card || typeof card.nickname!=='string' || !card.nickname.trim() || card.nickname.length>32
+      || card.nickname.replace(/\D/g,'').length>4) throw Error('请使用简短的昵称，数字最多 4 位。');
+  if (amounts.some(k=>!Number.isSafeInteger(card[k]) || card[k]<0 || card[k]>9999999999))
+    throw Error('金额无效。');
+  if (!card.limit) throw Error('信用额度需大于零。');
+  if (card.due>card.balance) throw Error('本期待还不能大于当前欠款，请核对金额。');
+  if (typeof card.date!=='string' || ((card.date || card.due) && !dateOK(card.date)))
+    throw Error('请填写有效的还款截止日。');
+  if (typeof card.color!=='string' || !Object.hasOwn(colors,card.color)) throw Error('卡面颜色无效。');
+  return Object.fromEntries(['nickname','date','color',...amounts].map(k=>[k,card[k]]));
+}
+function decode(json) {
+  const data = JSON.parse(json);
+  if (data?.version!==1 || !Array.isArray(data.cards) || data.cards.length>500)
+    throw Error('无法识别此备份。');
+  return data.cards.map(validate);
+}
+function warn(message) {
+  $('warning').textContent=message;
+  $('warning').hidden=false;
+}
+function notify(message) {
+  clearTimeout(timer);
+  $('toast').textContent=message;
+  $('toast').hidden=false;
+  timer=setTimeout(()=>$('toast').hidden=true,3200);
+}
+function loadRecords() {
+  try {
+    const source = localStorage.getItem(key);
+    records = source===null ? [] : decode(source);
+    snapshot=source;
+    $('warning').hidden=true;
+  } catch {
+    snapshot=undefined;
+    warn('本地记录无法读取，已暂停写入。请确认浏览器允许本地存储，或从备份恢复。');
+  }
+}
+function save(next,message,recover=false) {
+  if (next.length>500) throw Error('最多保存 500 张卡片。');
+  if (demo!==null) demo=next;
+  else {
+    if (!recover && snapshot===undefined) throw Error('存储不可用，未保存。请先检查页面提示。');
+    const json=encode(next);
+    try {
+      if (!recover && localStorage.getItem(key)!==snapshot) throw Error();
+      localStorage.setItem(key,json);
+    } catch {
+      throw Error('未保存。请确认允许本地存储，或刷新页面检查其他标签页的修改。');
+    }
+    snapshot=json;
+    records=next;
+    $('warning').hidden=true;
+  }
+  document.querySelector('dialog[open]')?.close();
+  filter='all';
+  render();
+  notify(demo!==null ? '示例模式 · '+message : message);
+}
+function toggleDemo() {
+  $('toast').hidden=true;
+  demo = demo===null ? [
+    {nickname:'旅行卡',limit:800000,balance:126425,due:85620,date:day(3),fee:9500,reward:26300,color:'pine'},
+    {nickname:'日常消费卡',limit:500000,balance:64270,due:31650,date:day(12),fee:0,reward:8750,color:'blue'},
+    {nickname:'超市卡',limit:300000,balance:26000,due:0,date:'',fee:0,reward:4225,color:'gold'}
+  ] : null;
+  filter='all';
+  render();
+}
+function render() {
+  const items = active();
+  const sum = k=>items.reduce((acc,c)=>acc+c[k],0);
+  const list = items.map((c,i)=>({c,i,days:c.due ? remaining(c.date) : Infinity}))
+    .sort((a,b)=>a.days-b.days);
+  const isDemo = demo!==null;
+  $('sample').hidden=!isDemo;
+  $('backup').hidden=isDemo;
+  $('demo').hidden=isDemo;
+
+  $('today').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  $('total').textContent=usd(sum('due'));
+  const overdue=list.filter(x=>x.days<0).length;
+  const soon=list.filter(x=>x.days>=0 && x.days<=7).length;
+  $('next').textContent=overdue || soon ? '已逾期 '+overdue+' 张 · 7 天内到期 '+soon+' 张' :
+    sum('due') ? '下次还款 '+list[0].c.date : '暂无待还账单';
+  $('ratio').textContent=pct(sum('balance'),sum('limit'));
+  $('ring').style.background='conic-gradient(#299577 '+Math.min(100,100*sum('balance')/(sum('limit')||1))+'%, #e6eeea 0)';
+  $('credit').textContent=usd(sum('balance'))+' / '+usd(sum('limit'));
+  $('reward').textContent=usd(sum('reward'));
+  $('fees').textContent='每年年费合计 '+usd(sum('fee'));
+  $('count').textContent=items.length;
+  $('filters').hidden=!items.length;
+  document.querySelectorAll('[data-filter]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.filter===filter));
+  const visible=list.filter(x=>filter==='all'||(filter==='late'?x.days<0:x.days>=0 && x.days<=7));
+  $('labels').hidden=!visible.length;
+  const host=$('cards');
+  host.replaceChildren();
+  if (!visible.length) {
+    host.innerHTML=items.length
+      ? '<div class="empty"><p>这一组没有待还账单</p><button data-action="reset">查看全部</button></div>'
+      : '<div class="empty"><div class="fan" aria-hidden="true"><i class="plastic"></i><i class="plastic"></i><i class="plastic"></i></div><h2>从第一张卡开始</h2><p>用昵称区分卡片，无需填写卡号。<br>录入账单后，卡片会按还款日排序。</p><div class="row"><button class="primary" data-action="add">添加第一张卡</button><button data-action="demo">'+(isDemo?'退出示例':'查看示例')+'</button></div></div>';
+  }
+  for (const {c,i,days} of visible) {
+    const row=document.createElement('article');
+    row.className='grid';
+    row.dataset.index=i;
+    const status=!c.due ? '本期已清' : days<0 ? '逾期 '+(-days)+' 天' : !days ? '今天到期' : days+' 天后到期';
+    // Text supplied by a person or backup is never interpreted as markup.
+    row.innerHTML=
+      '<div class="row"><i class="plastic"></i><div><strong></strong><small>年费 '+usd(c.fee)+' · 返现 '+usd(c.reward)+'</small></div></div>'+
+      '<div><small class="mobile">当前欠款</small><strong>'+usd(c.balance)+'</strong><div class="bar"><i></i></div><small>'+pct(c.balance,c.limit)+' · '+usd(c.limit)+'</small></div>'+
+      '<div><small class="mobile">本期待还</small><strong>'+usd(c.due)+'</strong><small>'+(c.due ? c.date : '暂无待还')+'</small></div>'+
+      '<div><span class="tag '+(days<0?'late':days<=7?'soon':'')+'">'+status+'</span></div>'+
+      '<div class="actions">'+(c.due?'<button class="pay" data-action="pay">记录还款</button>':'')+
+      '<button data-action="edit" title="编辑卡片" aria-label="编辑卡片">'+icon('edit')+'</button></div>';
+    row.querySelector('strong').textContent=c.nickname;
+    row.querySelector('.plastic').style.setProperty('--color',colors[c.color]);
+    row.querySelector('.bar i').style.width=Math.min(100,100*c.balance/c.limit)+'%';
+    host.append(row);
+  }
+}
+function openDialog(id) {
+  $(id).querySelector('.error').textContent='';
+  $(id).showModal();
+}
+function edit(i) {
+  index=i;
+  const card=active()[i] ?? {nickname:'',date:'',color:Object.keys(colors)[active().length%5],limit:null,balance:0,due:0,fee:0,reward:0};
+  $('editTitle').textContent=(demo?'示例 · ':'')+(i<0?'添加卡片':'编辑卡片');
+  $('remove').hidden=i<0;
+  for(const k of ['nickname','date','color']) field(k).value=card[k];
+  for(const k of amounts) field(k).value=card[k]===null?'':(card[k]/100).toFixed(2);
+  openDialog('editor');
+}
+function payment(i) {
+  index=i;
+  $('payTitle').textContent=demo?'示例 · 记录还款':'记录还款';
+  const c=active()[i];
+  $('payInfo').textContent=c.nickname+' · 本期待还 '+usd(c.due);
+  $('paid').value=(c.due/100).toFixed(2);
+  openDialog('payment');
+}
+function report(e) {
+  document.querySelector('dialog[open] .error').textContent=e.message;
+}
+$('entry').onsubmit=e=>{
+  e.preventDefault();
+  try {
+    const card=Object.fromEntries(new FormData(e.target));
+    card.nickname=card.nickname.trim();
+    for(const k of amounts) card[k]=cents(card[k]);
+    const next=active().slice();
+    next[index<0?next.length:index]=validate(card);
+    save(next,'卡片已更新');
+  } catch(error){report(error)}
+};
+$('payform').onsubmit=e=>{
+  e.preventDefault();
+  try {
+    const next=active().slice(), c=next[index], amount=cents($('paid').value);
+    if(amount<1 || amount>c.due) throw Error('金额须大于零且不能超过本期待还。');
+    next[index]={...c,due:c.due-amount,balance:c.balance-amount,date:c.due===amount?'':c.date};
+    save(next,'已记录还款 '+usd(amount)+'，仅更新账本');
+  } catch(error){report(error)}
+};
+$('remove').onclick=()=>{
+  if(confirm('删除「'+active()[index].nickname+'」的记录？此操作无法撤销。')) {
+    try {save(active().filter((_,i)=>i!==index),'已删除卡片')} catch(error){report(error)}
+  }
+};
+$('cards').onclick=e=>{
+  const btn=e.target.closest('button');
+  if (!btn) return;
+  const i=Number(btn.closest('article')?.dataset.index);
+  switch(btn.dataset.action) {
+    case 'edit': edit(i);break;
+    case 'pay': payment(i);break;
+    case 'add': edit(-1);break;
+    case 'demo': toggleDemo();break;
+    case 'reset': filter='all';render();break;
+  }
+};
+$('filters').onclick=e=>{
+  if(e.target.dataset.filter){filter=e.target.dataset.filter;render()}
+};
+$('demo').onclick=$('leave').onclick=toggleDemo;
+$('add').onclick=()=>edit(-1);
+document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+$('backup').onclick=()=>openDialog('data');
+$('download').onclick=()=>{
+  if(snapshot===undefined || !records.length) return report(Error('暂无可导出的记录。'));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([encode(records)],{type:'application/json'}));
+  a.download='PRIVATE-cardleaf-'+day()+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  $('data').close();
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];
+  if (!file) return;
+  e.target.value='';
+  try {
+    if(file.size>1000000) throw Error('文件过大，请选择本应用导出的 JSON 备份。');
+    const incoming=decode(await file.text());
+    if(!$('data').open || demo!==null) return;
+    if(!incoming.length) throw Error('备份中没有卡片。');
+    if(confirm('将用备份的 '+incoming.length+' 张卡片替换当前浏览器内的全部记录。确定恢复？'))
+      save(incoming,'备份已恢复',true);
+  } catch(error) {
+    if($('data').open) report(error instanceof SyntaxError ? Error('备份格式不正确。') : error);
+  }
+};
+let lastDay=day();
+setInterval(()=>{if(day()!==lastDay){lastDay=day();render()}},30000);
+window.addEventListener('storage',e=>{
+  if(e.key===key || e.key===null) {
+    if(document.querySelector('dialog[open]')) warn('另一标签页修改了账本，保存前请刷新。');
+    else {loadRecords();render()}
+  }
+});
+loadRecords();
+render();
+</script>
+</body>
+</html>
